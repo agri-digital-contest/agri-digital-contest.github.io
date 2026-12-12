@@ -14,6 +14,10 @@
 原版は source/ の完成版と editor/ の既存UI。node test.mjs && node build.mjs で _site/ を生成する。トップ・受賞一覧・詳細は受賞IDで結合。概要等の追加原稿は関連する詳細ページへの追記。固定の見出し・既存の日程や年度表記は自動置換しないため年度切り替え時は原版も確認する。予定日による自動公開は行わない。旧サイトの参照先と仮写真の掲載条件も切替前に確認する。
 
 ## DNS切替（承認まで実施しない）
+
+旧URLは http://www.agri-platform.org/index.html 。変更案は www の CNAME を agri-digital-contest.github.io. に向ける。ルート agri-platform.org は今回の変更対象外。DNS管理者・実施日時・対象範囲は未確定。
+
+www 全体の切替前に /page-contest.html と過年度資料、画像・PDF、旧サイトを参照する新サイト内のリンクを棚卸しし、移設または転送を検証する。/index.html のみを変更する場合は DNS を維持し、現サーバー側で転送する。
 1. 旧URLのホスト・パス、管理者、日時、旧DNSのA/AAAA/CNAMEとTTLを記録。メールのMX/TXTは保持する。パスだけの移行はDNSではできない。旧リンクの転送表を用意し、旧サーバーは維持する。
 2. 仮URLと編集公開の確認後、組織 Settings → Pages でドメイン検証用TXTを取得・登録し検証。切替時にリポジトリの Settings → Pages → Custom domain へ合意したホスト名を登録。
 3. サブドメインなら CNAME を agri-digital-contest.github.io. に設定。ルートなら A を 185.199.108.153、185.199.109.153、185.199.110.153、185.199.111.153 に設定。競合する旧AAAAも確認。ワイルドカードは使わない。
