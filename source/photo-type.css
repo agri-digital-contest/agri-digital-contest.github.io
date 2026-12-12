@@ -1,0 +1,21 @@
+@font-face {
+  font-family: 'Zen Old Mincho';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(assets/fonts/zen-old-mincho-400.ttf) format('truetype');
+}
+
+@font-face {
+  font-family: 'Zen Old Mincho';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(assets/fonts/zen-old-mincho-500.ttf) format('truetype');
+}
+
+.flow-intro h1,.flow-copy h2,.flow-winner h3,.dialog-copy h2,.story-demo h2{font-family:"Zen Old Mincho","Yu Mincho","Hiragino Mincho ProN",serif;font-synthesis:none;font-weight:500}
+.flow-intro h1{letter-spacing:.045em;line-height:1.45}
+.flow-copy h2{letter-spacing:.035em;line-height:1.7}
+.flow-winner h3{letter-spacing:.025em;line-height:1.8}
+.dialog-copy h2,.story-demo h2{letter-spacing:.02em;line-height:1.65}

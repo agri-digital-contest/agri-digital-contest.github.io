@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>コンテスト管理画面</title><link rel="stylesheet" href="editor.css?v=2"><script defer src="editor.js?v=2"></script></head>
+<body><header><strong>農業デジタルコンテスト</strong><span>管理画面 <button id="logout">ログアウト</button></span></header>
+<div class="workspace">
+  <aside><label for="year">開催年度</label><select id="year"></select><button id="new-year" class="quiet">＋ 新年度を作成</button><nav id="sections" aria-label="編集項目"></nav></aside>
+  <main>
+    <div class="toolbar"><div><span id="edition"></span><h1 id="heading"></h1></div><div class="actions"><button id="save" class="quiet">下書き保存</button><button id="publish">保存して公開</button></div></div>
+    <p id="status" role="status"></p>
+    <div class="columns"><form id="fields"></form>
+    <section class="preview" aria-label="プレビュー"><div class="preview-bar"><strong>表示プレビュー</strong><select id="preview-layout" aria-label="プレビューの表示形式" hidden><option value="slides">トップの3校</option><option value="list">受賞校一覧</option></select><label><span class="sr-only">表示内容</span><select id="preview-mode"><option value="draft">編集中</option><option value="published">公開データ</option></select></label></div><div id="preview"></div></section></div>
+  </main>
+</div>
+<dialog id="create-dialog"><form id="create-form"><h2>新年度の下書き</h2><p>選択中の年度から開催概要と部門を引き継ぎます。日程や協賛、審査結果は新年度の内容を登録してください。</p><label>開催年度<input type="number" min="2000" max="2200" required id="create-year"></label><p id="create-error" role="alert"></p><div class="actions"><button type="button" class="quiet" id="cancel-create">キャンセル</button><button>作成</button></div></form></dialog>
+<dialog id="publish-dialog"><form id="publish-form"><h2>保存して公開</h2><p>全年度の表示対象を公開します。GitHubの履歴に残るため、個人情報を含めないでください。</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto" id="changes"></pre><p></p><div class="actions"><button type="button" class="quiet" id="cancel-publish">キャンセル</button><button>保存して公開</button></div></form></dialog>
+</body></html>

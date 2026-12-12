@@ -1,0 +1,35 @@
+/* One readable frame per division, aligned to the magnet's section-start stop. */
+.flow-web,.flow-smart{min-height:100vh;padding:22vh 10% 10vh;justify-content:flex-start}
+.flow-web .flow-copy,.flow-smart .flow-copy{width:min(600px,48vw);max-width:600px;margin:0}
+.flow-web .flow-copy{align-self:flex-start}
+.flow-smart .flow-copy{align-self:flex-end}
+.flow-web .flow-copy>.eyebrow,.flow-smart .flow-copy>.eyebrow{display:block;margin:0 0 10px;font-size:12px}
+.flow-web .flow-copy h2,.flow-smart .flow-copy h2{font-size:clamp(30px,2.4vw,36px);line-height:1.5;margin:0}
+.flow-web .flow-copy>p,.flow-smart .flow-copy>p{margin-top:12px;font-size:16px;line-height:1.8}
+.flow-web .flow-winner,.flow-smart .flow-winner{margin-top:23px;max-width:none}
+.flow-web .flow-award,.flow-smart .flow-award{padding-top:12px;font-size:13px;line-height:1.7}
+.flow-web .flow-winner h3,.flow-smart .flow-winner h3{margin-top:11px;font-size:25px;line-height:1.7}
+.flow-web .flow-meta,.flow-smart .flow-meta{margin-top:6px}
+.flow-web .flow-winner>p,.flow-smart .flow-winner>p{margin-top:10px;font-size:16px;line-height:1.8}
+.flow-web .flow-evaluation,.flow-smart .flow-evaluation{margin-top:16px;padding-top:13px}
+.flow-web .flow-evaluation h4,.flow-smart .flow-evaluation h4{margin-bottom:6px;font-size:16px}
+.flow-web .flow-evaluation p,.flow-smart .flow-evaluation p{font-size:16px;line-height:1.8}
+.flow-web .flow-evaluation small,.flow-smart .flow-evaluation small{margin-top:6px}
+.division-actions{display:flex;align-items:stretch;gap:24px;margin-top:20px}
+.division-actions .flow-detail{flex:1;margin:0;padding:12px 0;gap:15px;font-size:14px}
+.division-index{display:flex;align-items:center;gap:14px;white-space:nowrap;border-top:1px solid #ffffff60;border-bottom:1px solid #ffffff60;padding:12px 0;font-size:14px;color:inherit}
+.division-index small{font-size:12px;color:#e2cf93}
+.division-index:hover{background:#ffffff16;color:#e2cf93}
+@media(max-height:800px){
+ .flow-web,.flow-smart{padding-top:17vh;padding-bottom:9vh}
+ .flow-web .flow-copy,.flow-smart .flow-copy{width:min(660px,54vw);max-width:660px}
+ .flow-web .flow-copy>.eyebrow,.flow-smart .flow-copy>.eyebrow{margin-bottom:6px}
+ .flow-web .flow-copy h2,.flow-smart .flow-copy h2{font-size:30px}
+ .flow-web .flow-copy>p,.flow-smart .flow-copy>p{margin-top:8px;line-height:1.65}
+ .flow-web .flow-winner,.flow-smart .flow-winner{margin-top:14px}
+ .flow-web .flow-award,.flow-smart .flow-award{padding-top:8px}
+ .flow-web .flow-winner h3,.flow-smart .flow-winner h3{font-size:23px;margin-top:7px;line-height:1.5}
+ .flow-web .flow-evaluation,.flow-smart .flow-evaluation{margin-top:12px;padding-top:10px}
+ .flow-smart .flow-winner>p br{display:none}
+ .division-actions{margin-top:14px}
+}

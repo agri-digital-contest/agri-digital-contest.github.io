@@ -1,0 +1,25 @@
+/* A quieter type scale, leaving the photographs room to carry the page. */
+.flow-chapter{min-height:118vh;padding-top:22vh;padding-bottom:21vh;text-shadow:0 1px 10px #061b153d}
+.flow-chapter.hero{min-height:640px;height:100vh;padding-bottom:18vh}
+.flow-intro{max-width:760px}.flow-intro h1{font-size:clamp(52px,4.3vw,68px);line-height:1.4;letter-spacing:.09em;font-weight:400;text-shadow:none}
+.flow-intro>.eyebrow{font-size:14px;letter-spacing:.1em;margin-bottom:24px}
+.flow-intro>p{font-size:16px;letter-spacing:.045em;line-height:1.9;margin-top:24px}.flow-links{margin-top:28px}.flow-links a{font-size:14px}
+.flow-copy{max-width:640px}.flow-copy>.eyebrow{font-size:12px;letter-spacing:.16em;margin-bottom:22px}
+.flow-copy h2{font-size:clamp(30px,2.65vw,40px);line-height:1.7;letter-spacing:.035em;font-weight:400}
+.flow-copy>p{font-size:16px;line-height:2;margin-top:22px}
+.flow-about .flow-copy{margin-left:8%;max-width:620px}
+.flow-concept{margin-top:34px;max-width:540px}.flow-concept>div{padding:19px 0}.flow-concept span{font-size:17px}.flow-concept p{font-size:16px;line-height:1.9;margin-top:7px}
+.flow-screening{min-height:125vh}.flow-result{margin-top:28px;padding:25px 30px}.flow-result>p{font-size:16px}
+.flow-web,.flow-smart{min-height:145vh;padding-top:28vh;padding-bottom:25vh}.flow-web .flow-copy{max-width:640px}.flow-smart .flow-copy{max-width:620px}
+.flow-winner{margin-top:42px;max-width:610px}.flow-award{font-size:13px;padding-top:16px;letter-spacing:.025em}.flow-winner h3{font-size:26px;line-height:1.75;letter-spacing:.025em;margin-top:18px}
+.flow-winner>p{font-size:16px;line-height:2;margin-top:20px}.flow-evaluation{margin-top:26px;padding-top:18px}.flow-evaluation h4{font-size:16px;margin-bottom:10px}.flow-evaluation p{font-size:16px;line-height:1.9}
+.flow-detail{font-size:15px;margin-top:27px;padding-top:16px;padding-bottom:16px}.flow-detail>b{font-size:22px}
+.flow-list{max-width:640px;margin-top:48px}.flow-smart .flow-list{max-width:620px}.flow-list summary{font-size:15px}.flow-school strong{font-size:16px}
+.flow-story{min-height:135vh}.flow-story .flow-copy{margin-left:8%;max-width:650px}.flow-story .flow-winner{max-width:580px}.flow-ceremony{min-height:130vh}.flow-partners{min-height:110vh}
+.flow-bg.aerial-bg{object-view-box:none;object-position:center 46%}.flow-bg.tractor-bg{object-view-box:none;object-position:40% 58%}
+.flow-photo-label{font-size:11px;color:#ffffffbf}.photo-credit{grid-column:1/-1;font-size:11px;color:#cad7c4;line-height:1.8}.photo-credit a{text-decoration:underline;text-underline-offset:3px}.site-menu{grid-template-rows:1fr auto auto;row-gap:14px}
+@media(min-width:760px) and (max-width:1100px){.flow-chapter{min-height:120vh}.flow-chapter.hero{height:100vh;min-height:640px}.flow-intro h1{font-size:56px}.flow-intro>p{font-size:16px}.flow-copy h2{font-size:34px}.flow-copy>p{font-size:16px}.flow-about .flow-copy{margin-left:6%;width:94%}.flow-concept span{font-size:17px}.flow-winner h3{font-size:25px}.flow-smart .flow-copy{margin-left:10%;width:90%}.flow-web,.flow-smart{min-height:150vh}.flow-story .flow-copy{margin-left:6%;width:94%}.flow-screening{min-height:130vh}}
+@media(max-height:760px){.flow-intro h1{font-size:56px}.flow-chapter.hero{min-height:640px}.flow-intro>p{font-size:16px}}
+
+.flow-stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 28%,rgba(5,27,19,.58) 70%,rgba(5,27,19,.58));opacity:var(--smart-tint,0)}
+

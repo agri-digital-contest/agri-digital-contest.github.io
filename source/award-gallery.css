@@ -1,0 +1,38 @@
+.detail-layout:has(.award-gallery){max-width:1500px;grid-template-columns:210px minmax(0,1fr);gap:40px;margin-top:32px}
+.award-page-heading{margin-bottom:25px;border-bottom:1px solid var(--line);padding-bottom:20px}
+#content-body .award-page-heading h2{margin:3px 0 7px;font-size:32px}
+#content-body .award-page-heading p{margin:4px 0;font-size:16px}
+.award-count{font-size:14px;margin-left:12px;color:var(--gold)}
+#content-body .award-page-heading .award-help{font-size:14px;color:var(--muted)}
+.award-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
+.award-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);background:#fff;color:var(--green);padding:0;text-align:left;box-shadow:none}
+.award-card:hover{border-color:var(--gold);background:#f1f4ea;box-shadow:0 4px 16px #31553f12}
+.award-image{display:block;width:100%;aspect-ratio:1.55;background:#e9ede5;padding:9px;border-bottom:1px solid var(--line);overflow:hidden}
+.award-image img{display:block;width:100%;height:100%;object-fit:contain}
+.award-card-copy{display:flex;flex-direction:column;flex:1;padding:16px}
+.award-card-prize{display:block;color:#8a7134;font-size:14px;line-height:1.65;min-height:2.1em;overflow-wrap:anywhere}
+.award-sponsor{display:block;font-size:12px;color:var(--muted);line-height:1.7;margin:2px 0 5px}
+.award-card-school{display:block;font-size:17px;font-weight:600;line-height:1.75;margin-top:8px}
+.award-card-region{display:block;font-size:13px;color:var(--muted);margin-top:5px;margin-bottom:18px}
+.award-card-action{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.award-card-action>span{font-size:19px;color:var(--gold)}
+.award-course{margin-bottom:30px}
+#content-body .award-course>h3{font-size:18px;border-left:3px solid var(--gold);padding-left:12px;margin:10px 0 16px}
+.award-course .award-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+.award-course .award-image{aspect-ratio:2.1}
+@media(min-width:1600px){.award-image{aspect-ratio:1.7}.award-course .award-image{aspect-ratio:2.2}}
+
+.award-entry { min-width: 0; }
+.award-entry > .award-card { width: 100%; }
+.school-site-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #31553f;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.award-entry > .school-site-link {
+  margin-top: 4px;
+  padding-inline: 10px;
+}
