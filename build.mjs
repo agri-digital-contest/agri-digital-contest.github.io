@@ -63,10 +63,28 @@ export function render(published){
   const extra=rows.filter(r=>r.visible).map(r=>'<section><h3>'+esc(y)+'年度 '+esc(r.title)+'</h3>'+Object.entries(r).filter(([k,v])=>v&&!['title','id','visible','onlineVisible','scheduleRef'].includes(k)&&(k!=='online'||r.onlineVisible)).map(([k,v])=>['photo','url','material','map','online'].includes(k)?'<p><a href="'+link(v)+'">'+({photo:'写真・ロゴ',url:'詳細',material:'資料',map:'地図',online:'配信'})[k]+'</a></p>':'<p>'+esc(v)+'</p>').join('')+'</section>').join('')
   info=info.replace('<template id="page-'+page+'">',s=>s+extra)
  }
+ const schedule=published[current]?.schedule?.filter(r=>r.visible)||[]
+ if(JSON.stringify(schedule)!==JSON.stringify(defaults[2026].schedule)){
+  const now=new Date(Date.now()+9*3600000).toISOString().slice(0,7)
+  const date=r=>r.date||r.timing||'日程調整中'
+  const month=r=>date(r).replace(/^(\d{4})年(\d{1,2})月.*$/,(_,y,m)=>y+'-'+m.padStart(2,'0')).slice(0,7)
+  const soon=schedule.filter(r=>month(r)>=now&&r.state!=='中止'&&r.state!=='実施済み')
+  const timeline='<ol class="season-timeline">'+schedule.map(r=>'<li'+(r===soon[0]?' class="is-current" aria-current="step"':'')+'><div class="timeline-date"><time>'+esc(date(r))+'</time><span>'+esc(r.state||'予定')+'</span></div><h3>'+esc(r.title)+'</h3><p>'+esc([r.time,r.venue,r.room].filter(Boolean).join(' '))+'</p></li>').join('')+'</ol>'
+  const timelinePattern=/<ol class="season-timeline">[\s\S]*?<\/ol>/g
+  home=home.replace(timelinePattern,()=>timeline)
+  info=info.replace(timelinePattern,()=>timeline).replace(/<p class="intro-copy">2026年12月.*?<\/p>/,'')
+  home=home.replace(/<div class="hero-now">[\s\S]*?<\/div><\/div><a href="#season">/,()=>'<div class="hero-now"><span>開催予定</span><time>'+esc(soon[0]?date(soon[0]):'')+'</time><h2>'+esc(soon[0]?.title||'最新の開催情報')+'</h2></div><div class="hero-next"><span>次の予定</span><div><time>'+esc(soon[1]?date(soon[1]):'')+'</time><p>'+esc(soon[1]?.title||'未定')+'</p></div></div><a href="#season">')
+ }
+ const organizer=published[current]?.organizations?.find(r=>r.visible&&r.kind==='主催')?.title
+ if(organizer){
+  const old=defaults[2026].organizations[0].title
+  home=home.replaceAll(old,()=>esc(organizer));info=info.replaceAll(old,()=>esc(organizer))
+ }
+ home=home.replace('全13校','全'+awards.length+'校').replace('9<small>校',count('web')+'<small>校').replace('4<small>校',count('practice')+'<small>校')
  const top=published[current].overview?.find(r=>r.visible)?.top
  if(top)home=home.replace('次世代の農業を担う若者たちの挑戦を、社会へ。',()=>esc(top))
  const dialog=s=>s.replace(/assets\/'\s*\+\s*a.img/g,"' + a.img").replace(/2025年度 \/ '/g,"'+a.year+'年度 / '").replace('この学校の審査コメントは掲載準備中です。',"' + (a.comment||'この学校の審査コメントは掲載準備中です。') + '").replace('<a class="external"',"' + (a.material?'<a href=\"'+a.material+'\">掲載資料</a>':'') + '<a class=\"external\"")
- return {'index.html':home,'contest.html':home,'contest/index.html':home.replace('<head>','<head><base href="/">').replaceAll('href="#','href="/contest/#'),'contest-info.html':info,'content-awards.json':JSON.stringify(awards),'photo-prototype.js':dialog(read('photo-prototype.js')).replace(/^const awards=.*$/m,()=> 'const awards='+JSON.stringify(awards)+';'),'operator-content.js':dialog(read('operator-content.js'))}
+ return {'photo-scroll.js':read('photo-scroll.js').replace('a[href^="#"]','a[href^="#"],a[href^="/contest/#"]').replace("history.pushState(null, '', link.hash)","history.pushState(null, '', location.pathname + link.hash)"),'index.html':home,'contest.html':home,'contest/index.html':home.replace('<head>','<head><base href="/">').replaceAll('href="#','href="/contest/#'),'contest-info.html':info,'content-awards.json':JSON.stringify(awards),'photo-prototype.js':dialog(read('photo-prototype.js')).replace(/^const awards=.*$/m,()=> 'const awards='+JSON.stringify(awards)+';'),'operator-content.js':dialog(read('operator-content.js'))}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=render(JSON.parse(fs.readFileSync('data/site.json')).published)
