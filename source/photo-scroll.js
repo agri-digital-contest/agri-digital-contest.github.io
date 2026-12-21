@@ -69,6 +69,9 @@
       if (t === 1) {
         frame = 0;
         mode = '';
+        // A completed slide must release the wheel even during continuous input.
+        stepped = false;
+        wheelDistance = 0;
         if (pendingStep) stepTo(pendingStep);
         return;
       }
@@ -102,7 +105,7 @@
     if (compact.matches || preference.matches || locked() || event.ctrlKey || event.metaKey || event.shiftKey ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || nestedScroll(event.target, event.deltaY)) return;
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-    if ((scrollY <= 0 && delta < 0) || (scrollY >= limit() - 1 && delta > 0)) { stop(); return; }
+    if ((scrollY <= 0 && delta < 0) || (scrollY >= limit() && delta > 0)) { stop(); return; }
     event.preventDefault(); clearTimeout(idle);
     const now = performance.now();
     const sign = Math.sign(delta);
@@ -115,12 +118,15 @@
         stepped = false;
         wheelDistance = 0;
       }
+      const fading = gap < 65 && Math.abs(delta) < lastDelta && sign === wheelDirection;
       wheelDirection = sign;
       lastDelta = Math.abs(delta);
+      if (fading && !stepped && wheelDistance === 0) return;
       wheelDistance += lastDelta;
-      if (stepped || wheelDistance < 6) return;
+      const threshold = gap <= 110 && lastDelta < 6 ? 18 : 4;
+      if (stepped || wheelDistance < threshold) return;
       stepped = true;
-      if (mode === 'step' && Math.sign(target - scrollY) === sign) {
+      if (mode === 'step' && Math.sign(target - origin) === sign) {
         pendingStep = sign;
       } else {
         stepTo(sign);
