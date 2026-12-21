@@ -2,7 +2,9 @@
 
 [公開ページ](https://agri-digital-contest.github.io/contest/) ｜ [配信状況](https://github.com/agri-digital-contest/agri-digital-contest.github.io/actions) ｜ [編集画面](https://agri-contest-editor.onrender.com/)
 
-## 担当者の交代・公開
+<a name="担当者の交代公開"></a>
+
+## ホームページの更新・公開方法
 
 この手順書は、コンテストのホームページを初めて更新する方のためのものです。受賞校の情報は、専用の編集画面で、用紙に記入するように入力できます。
 
