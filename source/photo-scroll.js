@@ -7,7 +7,9 @@
   let frame = 0, idle = 0, target = scrollY, previous = 0;
   let mode = '', start = 0, origin = 0, duration = 0;
   let pointerDown = false;
-  let gestureStart = scrollY, direction = 0, bounds = null;
+  let gestureStart = scrollY, direction = 0;
+  let pendingStep = 0, wheelDistance = 0, wheelDirection = 0;
+  let stepped = false, lastDelta = 0;
   let lastWheelAt = 0;
   let wheelY = scrollY;
   const limit = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
@@ -31,7 +33,8 @@
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(idle);
-    frame = 0; mode = ''; target = scrollY; bounds = null;
+    frame = 0; mode = ''; target = scrollY; pendingStep = 0;
+    stepped = false; wheelDistance = 0;
   }
   function queueMagnet() {
     clearTimeout(idle);
@@ -46,7 +49,7 @@
       }
       const distance = Math.abs(nearest - scrollY);
       if (distance > 2) animateTo(nearest, Math.min(1050, 650 + distance * .3), 'magnet');
-      else bounds = null;
+
     }, 220);
   }
   function tick(now) {
@@ -61,15 +64,30 @@
       }
     } else {
       const t = Math.min(1, (now - start) / duration);
-      const eased = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const eased = mode === 'step' ? 1 - (1-t) ** 3 : t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       scrollTo({top: origin + (target - origin) * eased, behavior: 'instant'});
-      if (t === 1) { frame = 0; mode = ''; return; }
+      if (t === 1) {
+        frame = 0;
+        mode = '';
+        if (pendingStep) stepTo(pendingStep);
+        return;
+      }
     }
     previous = now; frame = requestAnimationFrame(tick);
   }
   function animateTo(y, ms, kind) {
     stop(); origin = scrollY; target = clamp(y); duration = ms;
     mode = kind; start = performance.now(); frame = requestAnimationFrame(tick);
+  }
+  function stepTo(sign) {
+    const points = readingStops();
+    const next = sign > 0 ? points.find(y => y > scrollY + 3)
+      : points.reverse().find(y => y < scrollY - 3);
+    pendingStep = 0;
+    if (next === undefined) return;
+    animateTo(next, Math.min(580, 300 + Math.abs(next - scrollY) * .25), 'step');
+    stepped = true;
+    direction = 0;
   }
   function nestedScroll(node, delta) {
     for (let el = node instanceof Element ? node : null; el && el !== document.body; el = el.parentElement) {
@@ -86,18 +104,35 @@
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
     if ((scrollY <= 0 && delta < 0) || (scrollY >= limit() - 1 && delta > 0)) { stop(); return; }
     event.preventDefault(); clearTimeout(idle);
-    if (mode !== 'wheel') {
-      const retained = mode !== 'magnet' && performance.now() - lastWheelAt < 300 ? bounds : null;
-      const retainedStart = gestureStart;
-      stop(); mode = 'wheel'; target = scrollY; wheelY = scrollY; gestureStart = retained ? retainedStart : scrollY; direction = Math.sign(delta);
-      const points = readingStops();
-      bounds = retained || [ [...points].reverse().find(y => y < scrollY - 8) ?? 0, points.find(y => y > scrollY + 8) ?? limit() ];
+    const now = performance.now();
+    const sign = Math.sign(delta);
+    const gap = now - lastWheelAt;
+    lastWheelAt = now;
+    if (toggle.checked) {
+      // A pause or a renewed push starts a gesture. Ignore the decaying trackpad tail.
+      const renewed = Math.abs(delta) >= 12 && Math.abs(delta) > lastDelta * 2.5;
+      if (gap > 110 || sign !== wheelDirection || renewed) {
+        stepped = false;
+        wheelDistance = 0;
+      }
+      wheelDirection = sign;
+      lastDelta = Math.abs(delta);
+      wheelDistance += lastDelta;
+      if (stepped || wheelDistance < 6) return;
+      stepped = true;
+      if (mode === 'step' && Math.sign(target - scrollY) === sign) {
+        pendingStep = sign;
+      } else {
+        stepTo(sign);
+      }
+      return;
     }
-    lastWheelAt = performance.now();
-    direction = Math.sign(delta);
+    if (mode !== 'wheel') {
+      stop();
+      mode = 'wheel';
+      wheelY = scrollY;
+    }
     target = clamp(target + delta * .85);
-    // A continuous wheel gesture lands at the next reading stop instead of skipping sections.
-    if (toggle.checked && bounds) target = Math.max(bounds[0], Math.min(bounds[1], target));
     if (!frame) { previous = performance.now(); frame = requestAnimationFrame(tick); }
   }, {passive: false});
   addEventListener('scroll', () => { if (!frame) queueMagnet(); }, {passive: true});
