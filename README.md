@@ -13,10 +13,17 @@
 > ③で公開を確定し、配信が完了すると、新しい内容が表示されます。
 
 ```mermaid
+---
+config:
+  flowchart:
+    padding: 7
+    rankSpacing: 24
+    wrappingWidth: 530
+---
 flowchart TD
-    A["① 修正・下書き保存<br/>原稿を直し、担当者間で共有"] --> B["② チェック<br/>「保存して公開」を押して一覧を確認<br/>ここではまだ公開されません"]
-    B --> C["③ 公開を確定<br/>確認画面で再度「保存して公開」を押す<br/>サイトへの配信が始まります"]
-    C -->|配信完了| D["④ 反映確認<br/>公開ページを開いて修正箇所を確認"]
+    A["① 修正・下書き保存　｜　原稿を直し、担当者間で共有"] --> B["② チェック　｜　「保存して公開」を押して一覧を確認<br/>ここではまだ公開されません"]
+    B --> C["③ 公開を確定　｜　確認画面で再度「保存して公開」を押す<br/>サイトへの配信が始まります"]
+    C -->|配信完了| D["④ 反映確認　｜　公開ページを開いて修正箇所を確認"]
     classDef step fill:#F1F6FA,stroke:#637C90,color:#152F46,stroke-width:1.5px
     classDef publish fill:#FFF1CE,stroke:#A65400,color:#612D00,stroke-width:3px
     class A,B,D step
