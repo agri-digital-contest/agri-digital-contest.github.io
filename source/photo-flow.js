@@ -2,7 +2,7 @@
 const flowScenes=[...document.querySelectorAll('[data-scene]')];
 const flowLayers=[...document.querySelectorAll('[data-layer]')];
 const flowLabel=document.querySelector('.flow-photo-label');
-const flowLabels=['','農地の空撮イメージ / 仮写真・掲載校とは無関係','農業機械のイメージ / 仮写真・掲載校とは無関係','学校特集の写真 / 仮配置','現サイト掲載の表彰式写真'];
+const flowLabels=['','農地の空撮イメージ / 掲載校とは無関係','農業機械のイメージ / 掲載校とは無関係','','現サイト掲載の表彰式写真'];
 let flowFrame=false;
 const flowStage = document.querySelector('.flow-stage');
 let activeFlowScene = -1;

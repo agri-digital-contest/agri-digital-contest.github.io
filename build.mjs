@@ -48,7 +48,7 @@ export function render(published){
   return block.replace(/<span class="flow-award">.*?<\/span>/,()=>'<span class="flow-award">'+(a.course?a.course+(i===2?'／':' / '):'')+a.award+'</span>')
    .replace(/<h3>[\s\S]*?<\/h3>\s*(?:<span class="flow-meta">.*?<\/span>)?\s*(?:<p>.*?<\/p>)?/,()=>'<h3>'+title+'</h3>'+(i===0?'<span class="flow-meta">'+a.region+' / '+a.year+'年度</span>':'')+intro)
    .replace(/data-school="\d+"/,'data-school="'+n+'"').replace(/section=(homepage|smart)/,'section='+(a.group==='web'?'homepage':'smart')).replace(/\d+校/,count(a.group)+'校')
-   .replace('正式な審査コメントは、各校の詳細に順次掲載予定。',s=>a.comment||s)
+   .replace('<p class="division-comment-status"></p>', () => a.comment ? '<p class="division-comment-status">'+a.comment+'</p>' : '')
  })
  if(idx!==3)throw Error('トップの構造を確認してください')
  slots.forEach((s,i)=>{
@@ -58,7 +58,7 @@ export function render(published){
   else home=home.replace('id="'+(i===1?'smart':'future')+'"',m=>m+' style="background:linear-gradient(#0005,#0005),url(&quot;'+url+'&quot;) center/cover"')
  })
  function card(a,n){
-  return '<div class="award-entry"><button class="award-card" data-school="'+n+'" data-region="'+a.region+'" data-search="'+[a.school,a.region,a.award,a.theme].join(' ')+'"><span class="award-image"><img src="'+a.img+'" alt="'+a.school+'の掲載資料"></span><span class="award-card-copy"><span class="award-card-prize">'+a.award+'</span><span class="award-card-school">'+a.school+'</span>'+(a.theme?'<span class="award-theme">'+a.theme+'</span>':'')+'<span class="award-card-region">'+a.region+'</span><span class="award-card-action">掲載資料・評価ポイント<span aria-hidden="true">＋</span></span></span></button>'+(a.url?'<a class="school-site-link" href="'+a.url+'" target="_blank" rel="noopener" aria-label="'+a.school+'の公式サイトを見る（別タブ）">公式サイトを見る</a>':'')+'</div>'
+  return '<div class="award-entry"><button class="award-card" data-school="'+n+'" data-region="'+a.region+'" data-search="'+[a.school,a.region,a.award,a.theme].join(' ')+'"><span class="award-image"><img src="'+a.img+'" alt="'+a.school+'の掲載資料"></span><span class="award-card-copy"><span class="award-card-prize">'+a.award+'</span><span class="award-card-school">'+a.school+'</span>'+(a.theme?'<span class="award-theme">'+a.theme+'</span>':'')+'<span class="award-card-region">'+a.region+'</span><span class="award-card-action">掲載資料' + (a.comment ? '・評価ポイント' : '') + '<span aria-hidden="true">＋</span></span></span></button>'+(a.url?'<a class="school-site-link" href="'+a.url+'" target="_blank" rel="noopener" aria-label="'+a.school+'の公式サイトを見る（別タブ）">公式サイトを見る</a>':'')+'</div>'
  }
  info=info.replace(/<div class="award-entry"><button class="award-card" data-school="(\d+)"[\s\S]*?<\/div>/g,(_,i)=>{
   const group=base[i].group
@@ -108,7 +108,9 @@ export function render(published){
  home=home.replace('全13校','全'+awards.length+'校').replace('9<small>校',count('web')+'<small>校').replace('4<small>校',count('practice')+'<small>校')
  const top=published[current].overview?.find(r=>r.visible)?.top
  if(top)home=home.replace('次世代の農業を担う若者たちの挑戦を、社会へ。',()=>esc(top))
- const dialog=s=>s.replace('<div class="evaluation">', "' + a.attachments + '<div class=\"evaluation\">").replace(/assets\/'\s*\+\s*a.img/g,"' + a.img").replace(/2025年度 \/ '/g,"'+a.year+'年度 / '").replace('この学校の審査コメントは掲載準備中です。',"' + (a.comment||'この学校の審査コメントは掲載準備中です。') + '").replace('<a class="external"',"' + (a.material?'<a href=\"'+a.material+'\">掲載資料</a>':'') + '<a class=\"external\"")
+ const dialog=s=>s.replace(/<div class="evaluation">.*?<\/div>/g, () =>
+   "' + a.attachments + (a.comment ? '<div class=\"evaluation\"><h3>評価ポイント</h3><p>' + a.comment + '</p></div>' : '') + '"
+ ).replace(/assets\/'\s*\+\s*a.img/g,"' + a.img").replace(/2025年度 \/ '/g,"'+a.year+'年度 / '").replace('<a class="external"',"' + (a.material?'<a href=\"'+a.material+'\">掲載資料</a>':'') + '<a class=\"external\"")
  return {...uploads,'photo-scroll.js':read('photo-scroll.js').replace('a[href^="#"]','a[href^="#"],a[href^="/contest/#"]').replace("history.pushState(null, '', link.hash)","history.pushState(null, '', location.pathname + link.hash)"),'index.html':home,'contest.html':home,'contest/index.html':home.replace('<head>','<head><base href="/">').replaceAll('href="#','href="/contest/#'),'contest-info.html':info,'content-awards.json':JSON.stringify(awards),'photo-prototype.js':dialog(read('photo-prototype.js')).replace(/^const awards=.*$/m,()=> 'const awards='+JSON.stringify(awards)+';'),'operator-content.js':dialog(read('operator-content.js'))}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
