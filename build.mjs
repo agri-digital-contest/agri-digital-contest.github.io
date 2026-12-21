@@ -1,3 +1,4 @@
+import {collectFiles, unpack} from './attachments.mjs'
 import fs from 'node:fs'
 import {pathToFileURL} from 'node:url'
 const read=f=>fs.readFileSync('source/'+f,'utf8')
@@ -8,7 +9,21 @@ function link(v){
  if(!/^https?:\/\/[^\s"<>]+$/i.test(v))throw Error('URLは http または https で指定してください')
  return esc(new URL(v).href)
 }
+function attachmentHtml(record) {
+ return (record.attachments || []).map(file => {
+   const {path, image} = unpack(file)
+   const name = esc(file.name)
+   return image
+     ? '<figure style="margin:1em 0"><img style="max-width:100%;height:auto" loading="lazy" src="'+path+'" alt="'+name+'"></figure>'
+     : '<p><a href="'+path+'" download="'+name+'">'+name+' をダウンロード</a></p>'
+ }).join('')
+}
+function firstPhoto(record) {
+ const image = record.attachments?.map(unpack).find(item => item.image)
+ return image?.path
+}
 export function render(published){
+ const uploads = collectFiles(published)
  const years=Object.keys(published).sort().reverse()
  const current=years.find(y=>published[y].topSchools?.some(s=>s.awardId))
  const slots=published[current]?.topSchools||[]
@@ -18,7 +33,7 @@ export function render(published){
   return {id:a.id,year:y,school:esc(a.title),region:esc(a.region),award:esc(a.award),course:esc(a.course),
    group:a.division?.includes('ホームページ')?'web':(a.course?.includes('未来')||(!a.course&&orig?.group==='future'))?'future':'practice',
    theme:esc(a.work),summary:esc(a.body),comment:esc(a.comment),url:link(a.url),material:link(a.material),
-   img:link(a.photo)||'assets/'+(orig?.img||'field.jpg')}
+   attachments:attachmentHtml(a),img:firstPhoto(a)||link(a.photo)||'assets/'+(orig?.img||'field.jpg')}
  }))
  if(new Set(awards.map(a=>a.id)).size!==awards.length)throw Error('受賞IDが重複しています')
  if(slots.length!==3||new Set(slots.map(s=>s.awardId)).size!==3)throw Error('トップには異なる3校を指定してください')
@@ -37,8 +52,8 @@ export function render(published){
  })
  if(idx!==3)throw Error('トップの構造を確認してください')
  slots.forEach((s,i)=>{
-  if(!s.background)return
-  const url=link(s.background)
+  const url=firstPhoto(s)||link(s.background)
+  if(!url)return
   if(i===0)home=home.replace(/data-layer="1" src="[^"]+"/,()=> 'data-layer="1" src="'+url+'"')
   else home=home.replace('id="'+(i===1?'smart':'future')+'"',m=>m+' style="background:linear-gradient(#0005,#0005),url(&quot;'+url+'&quot;) center/cover"')
  })
@@ -60,8 +75,18 @@ export function render(published){
  for(const y of years)for(const [key,page] of Object.entries(sections)){
   const rows=published[y][key]||[]
   if(JSON.stringify(rows)===JSON.stringify(defaults[y]?.[key]||[]))continue
-  const extra=rows.filter(r=>r.visible).map(r=>'<section><h3>'+esc(y)+'年度 '+esc(r.title)+'</h3>'+Object.entries(r).filter(([k,v])=>v&&!['title','id','visible','onlineVisible','scheduleRef'].includes(k)&&(k!=='online'||r.onlineVisible)).map(([k,v])=>['photo','url','material','map','online'].includes(k)?'<p><a href="'+link(v)+'">'+({photo:'写真・ロゴ',url:'詳細',material:'資料',map:'地図',online:'配信'})[k]+'</a></p>':'<p>'+esc(v)+'</p>').join('')+'</section>').join('')
-  info=info.replace('<template id="page-'+page+'">',s=>s+extra)
+  if (key === 'entries' && y === '2026' && rows.some(r => r.visible && r.replaceOriginals)) {
+    info = info.replace(/<h3>応募資料<\/h3><ul><li><a href="assets\/2026\/guidelines.docx".*?<\/ul>/, '')
+  }
+  const extra=rows.filter(r=>r.visible).map(r=>'<section><h3>'+esc(y)+'年度 '+esc(r.title)+'</h3>'+attachmentHtml(r)+Object.entries(r).filter(([k,v])=>v&&!['replaceOriginals','attachments','title','id','visible','onlineVisible','scheduleRef'].includes(k)&&(k!=='online'||r.onlineVisible)).map(([k,v])=>['photo','url','material','map','online'].includes(k)?'<p><a href="'+link(v)+'">'+({photo:'写真・ロゴ',url:'詳細',material:'資料',map:'地図',online:'配信'})[k]+'</a></p>':'<p>'+esc(v)+'</p>').join('')+'</section>').join('')
+  const destination = key === 'entries' ? (y === '2026' ? 'application' : 'season') : page
+  if (key === 'entries') {
+    const start = info.indexOf('<template id="page-' + destination + '">')
+    const end = info.indexOf('</template>', start)
+    info = info.slice(0, end) + extra + info.slice(end)
+  } else {
+    info=info.replace('<template id="page-'+page+'">',s=>s+extra)
+  }
  }
  const schedule=published[current]?.schedule?.filter(r=>r.visible)||[]
  if(JSON.stringify(schedule)!==JSON.stringify(defaults[2026].schedule)){
@@ -83,12 +108,13 @@ export function render(published){
  home=home.replace('全13校','全'+awards.length+'校').replace('9<small>校',count('web')+'<small>校').replace('4<small>校',count('practice')+'<small>校')
  const top=published[current].overview?.find(r=>r.visible)?.top
  if(top)home=home.replace('次世代の農業を担う若者たちの挑戦を、社会へ。',()=>esc(top))
- const dialog=s=>s.replace(/assets\/'\s*\+\s*a.img/g,"' + a.img").replace(/2025年度 \/ '/g,"'+a.year+'年度 / '").replace('この学校の審査コメントは掲載準備中です。',"' + (a.comment||'この学校の審査コメントは掲載準備中です。') + '").replace('<a class="external"',"' + (a.material?'<a href=\"'+a.material+'\">掲載資料</a>':'') + '<a class=\"external\"")
- return {'photo-scroll.js':read('photo-scroll.js').replace('a[href^="#"]','a[href^="#"],a[href^="/contest/#"]').replace("history.pushState(null, '', link.hash)","history.pushState(null, '', location.pathname + link.hash)"),'index.html':home,'contest.html':home,'contest/index.html':home.replace('<head>','<head><base href="/">').replaceAll('href="#','href="/contest/#'),'contest-info.html':info,'content-awards.json':JSON.stringify(awards),'photo-prototype.js':dialog(read('photo-prototype.js')).replace(/^const awards=.*$/m,()=> 'const awards='+JSON.stringify(awards)+';'),'operator-content.js':dialog(read('operator-content.js'))}
+ const dialog=s=>s.replace('<div class="evaluation">', "' + a.attachments + '<div class=\"evaluation\">").replace(/assets\/'\s*\+\s*a.img/g,"' + a.img").replace(/2025年度 \/ '/g,"'+a.year+'年度 / '").replace('この学校の審査コメントは掲載準備中です。',"' + (a.comment||'この学校の審査コメントは掲載準備中です。') + '").replace('<a class="external"',"' + (a.material?'<a href=\"'+a.material+'\">掲載資料</a>':'') + '<a class=\"external\"")
+ return {...uploads,'photo-scroll.js':read('photo-scroll.js').replace('a[href^="#"]','a[href^="#"],a[href^="/contest/#"]').replace("history.pushState(null, '', link.hash)","history.pushState(null, '', location.pathname + link.hash)"),'index.html':home,'contest.html':home,'contest/index.html':home.replace('<head>','<head><base href="/">').replaceAll('href="#','href="/contest/#'),'contest-info.html':info,'content-awards.json':JSON.stringify(awards),'photo-prototype.js':dialog(read('photo-prototype.js')).replace(/^const awards=.*$/m,()=> 'const awards='+JSON.stringify(awards)+';'),'operator-content.js':dialog(read('operator-content.js'))}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=render(JSON.parse(fs.readFileSync('data/site.json')).published)
  fs.rmSync('_site',{recursive:true,force:true});fs.mkdirSync('_site/contest',{recursive:true})
  for(const f of fs.readdirSync('source'))if(f==='assets'||f==='contents.html'||f==='contest-season.json'||/\.css$/.test(f)||['photo-flow.js','photo-scroll.js','photo-spacing.js','content-quality.js'].includes(f))fs.cpSync('source/'+f,'_site/'+f,{recursive:true})
+ fs.mkdirSync('_site/assets/uploads',{recursive:true})
  for(const [file,body] of Object.entries(files))fs.writeFileSync('_site/'+file,body)
 }

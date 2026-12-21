@@ -119,6 +119,7 @@ function renderTopFields() {
           slot.awardId = select.value;
           slot.intro = '';
           slot.background = '';
+          delete slot.attachments;
         }
         activeSlide = index;
         renderTopFields();
@@ -132,7 +133,7 @@ function renderTopFields() {
     const grid = element('div');
     grid.className = 'inputs';
     grid.append(field(slot, ['intro', 'トップ専用の短い紹介文', 'textarea']), field(slot, ['background', 'トップ専用の背景写真URL', 'url']));
-    box.append(label, grid);
+    box.append(label, grid, attachmentField(slot, true));
     nodes.form.append(box);
   }
   const jump = element('button', '学校・賞の情報を編集する');
@@ -204,7 +205,7 @@ function renderSchoolPreview(source, live) {
     const entry = choices.find(({award}) => award.id === slot.awardId);
     const card = element('article');
     card.className = 'slide-card';
-    const photo = safeUrl(slot.background) || defaultPhotos[index];
+    const photo = thumbnail(slot.attachments?.[0]) || safeUrl(slot.background) || defaultPhotos[index];
     const image = element('img');
     image.alt = '';
     image.className = 'slide-photo';
@@ -239,6 +240,90 @@ function element(tag, text) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+const fileLimit = 5 * 1024 ** 2
+function thumbnail(file) {
+  const ext = file?.name.split('.').pop().toLowerCase()
+  if (!['jpg','jpeg','png','webp'].includes(ext)) return ''
+  return 'data:image/' + (ext === 'jpg' ? 'jpeg' : ext) + ';base64,' + file.bytes
+}
+
+function attachmentField(record, background = false) {
+  const wrapper = element('div')
+  wrapper.className = 'attachments'
+  const files = record.attachments || []
+  const label = element('strong', background ? '背景写真を添付' : '画像・資料を添付')
+  wrapper.append(label, element('small', (background ? '画像1枚' : '画像・PDF・Word（.docx）を複数選択可') + '。1件5MB、全年度合計8MBまで。添付画像をURLより優先します。'))
+  function picker(title, index) {
+    const input = element('input')
+    input.type = 'file'
+    input.multiple = !background && index === undefined
+    input.accept = '.jpg,.jpeg,.png,.webp' + (background ? '' : ',.pdf,.docx')
+    input.hidden = true
+    const button = element('button', title)
+    button.type = 'button'
+    button.className = 'quiet'
+    button.onclick = () => input.click()
+    input.onchange = async () => {
+      if (!input.files.length || busy) return
+      busy = true
+      const workspace = document.querySelector('.workspace')
+      workspace.inert = true
+      try {
+        const selected = [...input.files]
+        if (selected.some(f => f.size > fileLimit || !f.size) ||
+            selected.reduce((n,f) => n + f.size, 0) > 8 * 1024 ** 2) throw Error('容量を確認してください。1件5MB、合計8MBまでです。')
+        const batch = []
+        for (const file of selected) {
+          if (!input.accept.split(',').includes('.' + file.name.split('.').pop().toLowerCase())) throw Error('対応していない形式です。')
+          const bytes = await new Promise((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result.split(',')[1])
+            reader.onerror = () => reject(Error('読み込めませんでした。'))
+            reader.readAsDataURL(file)
+          })
+          batch.push({name: file.name, bytes})
+        }
+        if (index === undefined) files.push(...batch)
+        else files[index] = batch[0]
+        refresh()
+      } catch (error) {
+        nodes.status.textContent = error.message
+      } finally {
+        busy = false
+        workspace.inert = false
+        input.value = ''
+      }
+    }
+    const pair = element('span')
+    pair.append(input, button)
+    return pair
+  }
+  function refresh() {
+    record.attachments = files
+    wrapper.replaceWith(attachmentField(record, background))
+    nodes.status.textContent = '添付を変更しました。「下書き保存」で共有できます。'
+    renderPreview()
+  }
+  files.forEach((file, index) => {
+    const row = element('div')
+    const src = thumbnail(file)
+    if (src) {
+      const image = element('img')
+      image.src = src
+      image.alt = file.name
+      row.append(image)
+    }
+    const remove = element('button', '削除')
+    remove.type = 'button'
+    remove.className = 'quiet'
+    remove.onclick = () => { files.splice(index, 1); refresh() }
+    row.append(element('span', file.name), picker('差し替え', index), remove)
+    wrapper.append(row)
+  })
+  if (!background || !files.length) wrapper.append(picker(background ? '写真を選ぶ' : 'ファイルを選ぶ'))
+  return wrapper
 }
 
 let busy=false
@@ -327,7 +412,10 @@ function renderForm() {
       nodes.status.textContent = '項目を下書きから削除しました。';
       render();
     });
-    group.append(grid, remove);
+    if (section === 'entries' && year === '2026') {
+      grid.append(field(record, ['replaceOriginals', '既存の応募資料3点を非表示にし、添付した資料に入れ替える', 'checkbox']))
+    }
+    group.append(grid, attachmentField(record), remove);
     nodes.form.append(group);
   }
   const add = element('button', '＋ 項目を追加');
@@ -471,6 +559,14 @@ byId('publish').addEventListener('click', () => {
   for(let i=0;i<Math.max(old.length,next.length);i++){
    const a=old[i]||{},b=next[i]||{}
    for(const f of new Set([...Object.keys(a),...Object.keys(b)])){
+    if (f === 'attachments') {
+     const names = list => list?.map(file => file.name).join('、') || 'なし'
+     if (JSON.stringify(a[f]) !== JSON.stringify(b[f])) {
+       lines.push(y + '年度 ' + spec[0] + ' ' + (i+1) + '件目 添付変更：' + names(a[f]) + ' → ' + names(b[f]))
+     }
+     continue
+    }
+    if (f === 'replaceOriginals' && !!a[f] !== !!b[f]) { lines.push(b[f] ? '既存の応募資料3点を非表示にします' : '既存の応募資料の表示設定を変更します'); continue }
     if(a[f]!==b[f])lines.push(y+' '+spec[0]+' '+(i+1)+'件目 '+(spec[1].find(x=>x[0]===f)?.[1]||f)+'：'+(a[f]??'なし')+' → '+(b[f]??'なし'))
    }
   }

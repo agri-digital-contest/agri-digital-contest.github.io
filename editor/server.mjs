@@ -1,3 +1,4 @@
+import {collectFiles} from '../attachments.mjs'
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {randomBytes,createCipheriv,createDecipheriv,createHash} from 'node:crypto'
@@ -29,14 +30,15 @@ async function gh(s,path,body){
 async function load(s){
  const [access,f]=await Promise.all([gh(s,base),gh(s,file+'?ref=main')])
  if(!access.permissions?.push)fail(403,'リポジトリの書き込み権限が必要です')
- const {published,sealed}=JSON.parse(Buffer.from(f.content,'base64'))
+ const blob = f.content ? f : await gh(s, base + '/git/blobs/' + f.sha)
+ const {published,sealed}=JSON.parse(Buffer.from(blob.content,'base64'))
  return {published,drafts:sealed?decrypt(sealed):structuredClone(published),sha:f.sha,login:s.login}
 }
 setInterval(()=>{for(const [id,s] of sessions)if(s.expires<Date.now())sessions.delete(id)},60000).unref()
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
- res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
  const send=(obj,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))}
  try{
   const path=req.url.split('?')[0],post=req.method==='POST'
@@ -79,14 +81,15 @@ http.createServer(async(req,res)=>{
   if(req.method==='GET')return send(state)
   if(!post)fail(405,'POSTのみ')
   let str='';req.setEncoding('utf8')
-  for await(const part of req){str+=part;if(str.length>350000)fail(413,'サイズ上限です')}
+  for await(const part of req){str+=part;if(str.length>12500000)fail(413,'サイズ上限です')}
   const {sha,drafts,publish}=JSON.parse(str)
   if(sha!==state.sha)fail(409,'他の担当者が更新しました。入力を控えて再読込してください。')
   if(!drafts||!Object.keys(drafts).every(k=>/^\d{4}$/.test(k)))fail(400,'年度を確認してください')
+  try { collectFiles(drafts) } catch(e) { fail(400,e.message) }
   const published=publish?Object.fromEntries(Object.entries(drafts).map(([y,v])=>[y,Object.fromEntries(Object.entries(v).filter(([k,a])=>k!=='topAwardCatalog'&&Array.isArray(a)).map(([k,a])=>[k,k==='topSchools'?a:a.filter(row=>row.visible).map(row=>{const r={...row};if(!r.onlineVisible)delete r.online;return r})]))])):state.published
   if(publish)try{render(published)}catch(e){fail(400,e.message)}
   const raw=Buffer.from(JSON.stringify({published,sealed:encrypt(drafts)},null,2)+'\n')
-  if(raw.length>850000)fail(413,'サイズ上限です')
+  if(raw.length>28000000)fail(413,'サイズ上限です')
   const result=await gh(s,file,{sha,branch:'main',message:(publish?'Publish':'Draft')+' by '+s.login,content:raw.toString('base64')})
   send({sha:result.content.sha,published,commit:result.commit.sha})
  }catch(e){send({error:e.status?e.message:'保存・取得できませんでした。接続と設定を確認してください。'},e.status||500)}
