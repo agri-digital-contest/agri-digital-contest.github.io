@@ -1,5 +1,29 @@
-// Gentle desktop inertia. All photo geometry follows the actual scroll position.
+// Native desktop scrolling. Let the browser handle momentum and cancellation.
 (() => {
+  if (new URLSearchParams(location.search).get('scroll') === 'classic') {
+    setupClassic();
+    return;
+  }
+  const root = document.documentElement;
+  const toggle = document.querySelector('#snap');
+  if (!toggle || !root.classList.contains('contest-scroll')) return;
+  const style = document.createElement('style');
+  style.textContent = `
+    @media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+      html.desktop-stops { scroll-snap-type: y mandatory; scroll-padding-block: 0; }
+      html.desktop-stops .flow-chapter { scroll-snap-align: start; scroll-snap-stop: always; }
+    }`;
+  document.head.append(style);
+  function configure() {
+    root.classList.remove('has-snap');
+    root.classList.toggle('desktop-stops', toggle.checked);
+  }
+  toggle.onchange = configure;
+  configure();
+})();
+
+function setupClassic() {
+
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width: 1099px)');
   const toggle = document.querySelector('#snap');
@@ -173,7 +197,8 @@
     if (preference.matches) { stop(); scrollTo({top: y, behavior: 'instant'}); }
     else animateTo(y, Math.min(1300, 850 + Math.abs(y - scrollY) * .045), 'link');
   });
-})();
+
+}
 
 // On phones, settle after the native swipe and its momentum have finished.
 (() => {
