@@ -33,6 +33,7 @@
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(idle);
+    direction = 0;
     frame = 0; mode = ''; target = scrollY;
     stepped = false; wheelDistance = 0;
   }
@@ -48,6 +49,7 @@
         if (next !== undefined && (direction > 0 ? scrollY < next : scrollY > next)) nearest = next;
       }
       const distance = Math.abs(nearest - scrollY);
+      direction = 0;
       if (distance > 2) animateTo(nearest, Math.min(1050, 650 + distance * .3), 'magnet');
 
     }, 220);
@@ -107,31 +109,34 @@
     event.preventDefault(); clearTimeout(idle);
     const now = performance.now();
     const sign = Math.sign(delta);
-    const gap = now - lastWheelAt;
-    lastWheelAt = now;
+    const stamp = event.timeStamp || now;
+    const gap = stamp - lastWheelAt;
+    lastWheelAt = stamp;
     if (toggle.checked) {
       const size = Math.abs(delta);
       const reversed = sign !== wheelDirection;
-      const elapsed = now - start;
-      // Detect a new push even if momentum events never became completely silent.
-      rises = size > lastDelta ? rises + 1 : 0;
-      const push = (rises >= 2 && size >= 6 && size >= trough * 2 + 2) ||
-        (size >= 14 && size > lastDelta * 3);
-      const fresh = reversed || gap >= 95 || (elapsed >= 210 && push);
-      wheelDirection = sign;
-      lastDelta = size;
-      if (fresh && (reversed || mode !== 'step' || elapsed >= 190)) {
+      // A solitary spike or a dropped frame in a momentum tail is not a swipe.
+      // Use input timestamps so a busy rendering thread cannot create false pauses.
+      rises = size > lastDelta && gap < 55 && !reversed ? rises + 1 : 0;
+      const quiet = gap >= 200 || (reversed && gap >= 65 && size >= 12);
+      const renewed = rises >= 4 && trough <= 3 && size >= 10 && now - start >= 280;
+      if (stepped && !quiet && !renewed) {
+        if (!reversed) {
+          trough = Math.min(trough, size);
+          lastDelta = size;
+        }
+        return;
+      }
+      if (quiet || reversed || renewed) {
         stepped = false;
         wheelDistance = 0;
         trough = Infinity;
         rises = 0;
       }
-      if (stepped) {
-        trough = Math.min(trough, size);
-        return;
-      }
+      wheelDirection = sign;
+      lastDelta = size;
       wheelDistance += size;
-      if (wheelDistance < 12) return;
+      if (wheelDistance < (renewed ? 10 : 12)) return;
       stepTo(sign);
       trough = size;
       rises = 0;
@@ -145,7 +150,7 @@
     target = clamp(target + delta * .85);
     if (!frame) { previous = performance.now(); frame = requestAnimationFrame(tick); }
   }, {passive: false});
-  addEventListener('scroll', () => { if (!frame) queueMagnet(); }, {passive: true});
+  addEventListener('scroll', () => { if (!frame && direction) queueMagnet(); }, {passive: true});
   addEventListener('pointerdown', () => { pointerDown = true; stop(); }, {passive: true});
   addEventListener('pointerup', () => { pointerDown = false; }, {passive: true});
   addEventListener('touchstart', stop, {passive: true});
