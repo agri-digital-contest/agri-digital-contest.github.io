@@ -9,7 +9,7 @@
   let pointerDown = false;
   let gestureStart = scrollY, direction = 0;
   let wheelDistance = 0, wheelDirection = 0;
-  let stepped = false, lastDelta = 0;
+  let stepped = false, softSamples = 0, strongSamples = 0;
   let lastWheelAt = 0;
   let wheelY = scrollY;
   const limit = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
@@ -84,7 +84,7 @@
     const next = sign > 0 ? points.find(y => y > scrollY + 3)
       : points.reverse().find(y => y < scrollY - 3);
     if (next === undefined) return;
-    animateTo(next, Math.min(580, 300 + Math.abs(next - scrollY) * .25), 'step');
+    animateTo(next, Math.min(320, 235 + Math.abs(next - scrollY) * .08), 'step');
     stepped = true;
     direction = 0;
   }
@@ -103,30 +103,39 @@
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
     if ((scrollY <= 0 && delta < 0) || (scrollY >= limit() && delta > 0)) { stop(); return; }
     event.preventDefault(); clearTimeout(idle);
-    const now = performance.now();
+    const now = event.timeStamp || performance.now();
     const sign = Math.sign(delta);
     const gap = now - lastWheelAt;
     lastWheelAt = now;
     if (toggle.checked) {
       const size = Math.abs(delta);
       const reversed = sign !== wheelDirection;
-      const renewed = size >= 16 && size > lastDelta * 2.5;
-      const fresh = reversed || gap > 145 || (gap > 85 && size >= 32) || renewed;
+      // A fresh swipe can arrive while the previous momentum is still fading.
+      // Require a quiet tail and two strong samples, never a single spike.
+      const paused = gap >= 215;
+      if (paused || reversed) {
+        wheelDistance = softSamples = strongSamples = 0;
+        stepped = false;
+      }
       wheelDirection = sign;
-      lastDelta = size;
-      // Never buffer a second slide while the first one is moving.
       if (mode === 'step' && Math.sign(target - origin) === sign) {
         stepped = true;
         wheelDistance = 0;
+        softSamples = size <= 4 ? softSamples + 1 : 0;
+        strongSamples = 0;
         return;
       }
-      if (fresh || (stepped && size >= 48 && gap >= 40)) {
-        stepped = false;
-        wheelDistance = 0;
+      if (stepped) {
+        if (size <= 4) softSamples++;
+        if (gap > 90 && size > 4) softSamples = 0;
+        if (gap > 70) strongSamples = 0;
+        strongSamples = size >= 12 && softSamples >= 3 ? strongSamples + 1 : 0;
+        if (strongSamples < 2) return;
+        wheelDistance = 12;
       }
-      if (stepped) return;
       wheelDistance += size;
       if (wheelDistance < 24) return;
+      softSamples = strongSamples = 0;
       stepTo(sign);
       return;
     }
