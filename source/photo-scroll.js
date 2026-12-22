@@ -9,8 +9,8 @@
   let pointerDown = false;
   let gestureStart = scrollY, direction = 0;
   let wheelDistance = 0, wheelDirection = 0;
-  let stepped = false;
-  let lastWheelAt = -Infinity;
+  let stepped = false, lastDelta = 0;
+  let lastWheelAt = 0;
   let wheelY = scrollY;
   const limit = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
   const clamp = y => Math.max(0, Math.min(limit(), y));
@@ -33,9 +33,8 @@
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(idle);
-    direction = 0;
     frame = 0; mode = ''; target = scrollY;
-    wheelDistance = 0;
+    stepped = false; wheelDistance = 0;
   }
   function queueMagnet() {
     clearTimeout(idle);
@@ -49,7 +48,6 @@
         if (next !== undefined && (direction > 0 ? scrollY < next : scrollY > next)) nearest = next;
       }
       const distance = Math.abs(nearest - scrollY);
-      direction = 0;
       if (distance > 2) animateTo(nearest, Math.min(1050, 650 + distance * .3), 'magnet');
 
     }, 220);
@@ -83,11 +81,11 @@
   }
   function stepTo(sign) {
     const points = readingStops();
-    const base = scrollY;
-    const next = sign > 0 ? points.find(y => y > base + 3)
-      : points.reverse().find(y => y < base - 3);
+    const next = sign > 0 ? points.find(y => y > scrollY + 3)
+      : points.reverse().find(y => y < scrollY - 3);
     if (next === undefined) return;
-    animateTo(next, Math.min(460, 260 + Math.abs(next - scrollY) * .2), 'step');
+    animateTo(next, Math.min(580, 300 + Math.abs(next - scrollY) * .25), 'step');
+    stepped = true;
     direction = 0;
   }
   function nestedScroll(node, delta) {
@@ -101,31 +99,34 @@
   }
   addEventListener('wheel', event => {
     if (compact.matches || preference.matches || locked() || event.ctrlKey || event.metaKey || event.shiftKey ||
-      !event.deltaY || nestedScroll(event.target, event.deltaY)) return;
+      Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || nestedScroll(event.target, event.deltaY)) return;
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && (!stepped || !toggle.checked || (event.timeStamp || performance.now()) - lastWheelAt >= 360)) return;
+    if ((scrollY <= 0 && delta < 0) || (scrollY >= limit() && delta > 0)) { stop(); return; }
     event.preventDefault(); clearTimeout(idle);
     const now = performance.now();
     const sign = Math.sign(delta);
-    const stamp = event.timeStamp || now;
-    const gap = stamp - lastWheelAt;
-    lastWheelAt = stamp;
+    const gap = now - lastWheelAt;
+    lastWheelAt = now;
     if (toggle.checked) {
-      // One uninterrupted wheel stream owns exactly one stop. Never rearm
-      // from acceleration, reversal, resize or the end of the animation.
-      if (gap >= 360) {
+      const size = Math.abs(delta);
+      const reversed = sign !== wheelDirection;
+      const renewed = size >= 16 && size > lastDelta * 2.5;
+      const fresh = reversed || gap > 145 || (gap > 85 && size >= 32) || renewed;
+      wheelDirection = sign;
+      lastDelta = size;
+      // Never buffer a second slide while the first one is moving.
+      if (mode === 'step' && Math.sign(target - origin) === sign) {
+        stepped = true;
+        wheelDistance = 0;
+        return;
+      }
+      if (fresh || (stepped && size >= 48 && gap >= 40)) {
         stepped = false;
         wheelDistance = 0;
       }
-      if (stepped || mode === 'step' || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-        stepped = true;
-        return;
-      }
-      if (sign !== wheelDirection) wheelDistance = 0;
-      wheelDirection = sign;
-      wheelDistance += Math.abs(delta);
-      if (wheelDistance < 12) return;
-      stepped = true;
+      if (stepped) return;
+      wheelDistance += size;
+      if (wheelDistance < 24) return;
       stepTo(sign);
       return;
     }
@@ -137,7 +138,7 @@
     target = clamp(target + delta * .85);
     if (!frame) { previous = performance.now(); frame = requestAnimationFrame(tick); }
   }, {passive: false});
-  addEventListener('scroll', () => { if (!frame && direction) queueMagnet(); }, {passive: true});
+  addEventListener('scroll', () => { if (!frame) queueMagnet(); }, {passive: true});
   addEventListener('pointerdown', () => { pointerDown = true; stop(); }, {passive: true});
   addEventListener('pointerup', () => { pointerDown = false; }, {passive: true});
   addEventListener('touchstart', stop, {passive: true});
