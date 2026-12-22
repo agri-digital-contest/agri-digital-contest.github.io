@@ -9,8 +9,8 @@
   let pointerDown = false;
   let gestureStart = scrollY, direction = 0;
   let wheelDistance = 0, wheelDirection = 0;
-  let stepped = false, lastDelta = 0;
-  let lastWheelAt = 0, trough = Infinity, rises = 0;
+  let stepped = false;
+  let lastWheelAt = -Infinity;
   let wheelY = scrollY;
   const limit = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
   const clamp = y => Math.max(0, Math.min(limit(), y));
@@ -35,7 +35,7 @@
     cancelAnimationFrame(frame); clearTimeout(idle);
     direction = 0;
     frame = 0; mode = ''; target = scrollY;
-    stepped = false; wheelDistance = 0;
+    wheelDistance = 0;
   }
   function queueMagnet() {
     clearTimeout(idle);
@@ -83,13 +83,11 @@
   }
   function stepTo(sign) {
     const points = readingStops();
-    // A distinct swipe can redirect a nearly settled slide immediately.
-    const base = mode === 'step' && Math.sign(target - origin) === sign ? target : scrollY;
+    const base = scrollY;
     const next = sign > 0 ? points.find(y => y > base + 3)
       : points.reverse().find(y => y < base - 3);
     if (next === undefined) return;
     animateTo(next, Math.min(460, 260 + Math.abs(next - scrollY) * .2), 'step');
-    stepped = true;
     direction = 0;
   }
   function nestedScroll(node, delta) {
@@ -103,9 +101,9 @@
   }
   addEventListener('wheel', event => {
     if (compact.matches || preference.matches || locked() || event.ctrlKey || event.metaKey || event.shiftKey ||
-      Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY || nestedScroll(event.target, event.deltaY)) return;
+      !event.deltaY || nestedScroll(event.target, event.deltaY)) return;
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-    if ((scrollY <= 0 && delta < 0) || (scrollY >= limit() && delta > 0)) { stop(); return; }
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && (!stepped || !toggle.checked || (event.timeStamp || performance.now()) - lastWheelAt >= 360)) return;
     event.preventDefault(); clearTimeout(idle);
     const now = performance.now();
     const sign = Math.sign(delta);
@@ -113,33 +111,22 @@
     const gap = stamp - lastWheelAt;
     lastWheelAt = stamp;
     if (toggle.checked) {
-      const size = Math.abs(delta);
-      const reversed = sign !== wheelDirection;
-      // A solitary spike or a dropped frame in a momentum tail is not a swipe.
-      // Use input timestamps so a busy rendering thread cannot create false pauses.
-      rises = size > lastDelta && gap < 55 && !reversed ? rises + 1 : 0;
-      const quiet = gap >= 200 || (reversed && gap >= 65 && size >= 12);
-      const renewed = rises >= 4 && trough <= 3 && size >= 10 && now - start >= 280;
-      if (stepped && !quiet && !renewed) {
-        if (!reversed) {
-          trough = Math.min(trough, size);
-          lastDelta = size;
-        }
-        return;
-      }
-      if (quiet || reversed || renewed) {
+      // One uninterrupted wheel stream owns exactly one stop. Never rearm
+      // from acceleration, reversal, resize or the end of the animation.
+      if (gap >= 360) {
         stepped = false;
         wheelDistance = 0;
-        trough = Infinity;
-        rises = 0;
       }
+      if (stepped || mode === 'step' || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        stepped = true;
+        return;
+      }
+      if (sign !== wheelDirection) wheelDistance = 0;
       wheelDirection = sign;
-      lastDelta = size;
-      wheelDistance += size;
-      if (wheelDistance < (renewed ? 10 : 12)) return;
+      wheelDistance += Math.abs(delta);
+      if (wheelDistance < 12) return;
+      stepped = true;
       stepTo(sign);
-      trough = size;
-      rises = 0;
       return;
     }
     if (mode !== 'wheel') {
