@@ -10,7 +10,7 @@
   let gestureStart = scrollY, direction = 0;
   let wheelDistance = 0, wheelDirection = 0;
   let stepped = false, lastDelta = 0;
-  let lastWheelAt = 0;
+  let lastWheelAt = 0, trough = Infinity, rises = 0;
   let wheelY = scrollY;
   const limit = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
   const clamp = y => Math.max(0, Math.min(limit(), y));
@@ -81,10 +81,12 @@
   }
   function stepTo(sign) {
     const points = readingStops();
-    const next = sign > 0 ? points.find(y => y > scrollY + 3)
-      : points.reverse().find(y => y < scrollY - 3);
+    // A distinct swipe can redirect a nearly settled slide immediately.
+    const base = mode === 'step' && Math.sign(target - origin) === sign ? target : scrollY;
+    const next = sign > 0 ? points.find(y => y > base + 3)
+      : points.reverse().find(y => y < base - 3);
     if (next === undefined) return;
-    animateTo(next, Math.min(580, 300 + Math.abs(next - scrollY) * .25), 'step');
+    animateTo(next, Math.min(460, 260 + Math.abs(next - scrollY) * .2), 'step');
     stepped = true;
     direction = 0;
   }
@@ -110,24 +112,29 @@
     if (toggle.checked) {
       const size = Math.abs(delta);
       const reversed = sign !== wheelDirection;
-      const renewed = size >= 16 && size > lastDelta * 2.5;
-      const fresh = reversed || gap > 145 || (gap > 85 && size >= 32) || renewed;
+      const elapsed = now - start;
+      // Detect a new push even if momentum events never became completely silent.
+      rises = size > lastDelta ? rises + 1 : 0;
+      const push = (rises >= 2 && size >= 6 && size >= trough * 2 + 2) ||
+        (size >= 14 && size > lastDelta * 3);
+      const fresh = reversed || gap >= 95 || (elapsed >= 210 && push);
       wheelDirection = sign;
       lastDelta = size;
-      // Never buffer a second slide while the first one is moving.
-      if (mode === 'step' && Math.sign(target - origin) === sign) {
-        stepped = true;
-        wheelDistance = 0;
-        return;
-      }
-      if (fresh || (stepped && size >= 48 && gap >= 40)) {
+      if (fresh && (reversed || mode !== 'step' || elapsed >= 190)) {
         stepped = false;
         wheelDistance = 0;
+        trough = Infinity;
+        rises = 0;
       }
-      if (stepped) return;
+      if (stepped) {
+        trough = Math.min(trough, size);
+        return;
+      }
       wheelDistance += size;
-      if (wheelDistance < 24) return;
+      if (wheelDistance < 12) return;
       stepTo(sign);
+      trough = size;
+      rises = 0;
       return;
     }
     if (mode !== 'wheel') {
