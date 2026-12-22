@@ -8,7 +8,7 @@
   let mode = '', start = 0, origin = 0, duration = 0;
   let pointerDown = false;
   let gestureStart = scrollY, direction = 0;
-  let pendingStep = 0, wheelDistance = 0, wheelDirection = 0;
+  let wheelDistance = 0, wheelDirection = 0;
   let stepped = false, lastDelta = 0;
   let lastWheelAt = 0;
   let wheelY = scrollY;
@@ -33,7 +33,7 @@
   }
   function stop() {
     cancelAnimationFrame(frame); clearTimeout(idle);
-    frame = 0; mode = ''; target = scrollY; pendingStep = 0;
+    frame = 0; mode = ''; target = scrollY;
     stepped = false; wheelDistance = 0;
   }
   function queueMagnet() {
@@ -69,10 +69,7 @@
       if (t === 1) {
         frame = 0;
         mode = '';
-        // A completed slide must release the wheel even during continuous input.
-        stepped = false;
-        wheelDistance = 0;
-        if (pendingStep) stepTo(pendingStep);
+        // Keep the gesture consumed until fresh input interrupts its momentum.
         return;
       }
     }
@@ -86,7 +83,6 @@
     const points = readingStops();
     const next = sign > 0 ? points.find(y => y > scrollY + 3)
       : points.reverse().find(y => y < scrollY - 3);
-    pendingStep = 0;
     if (next === undefined) return;
     animateTo(next, Math.min(580, 300 + Math.abs(next - scrollY) * .25), 'step');
     stepped = true;
@@ -112,25 +108,26 @@
     const gap = now - lastWheelAt;
     lastWheelAt = now;
     if (toggle.checked) {
-      // A pause or a renewed push starts a gesture. Ignore the decaying trackpad tail.
-      const renewed = Math.abs(delta) >= 12 && Math.abs(delta) > lastDelta * 2.5;
-      if (gap > 110 || sign !== wheelDirection || renewed) {
+      const size = Math.abs(delta);
+      const reversed = sign !== wheelDirection;
+      const renewed = size >= 16 && size > lastDelta * 2.5;
+      const fresh = reversed || gap > 145 || (gap > 85 && size >= 32) || renewed;
+      wheelDirection = sign;
+      lastDelta = size;
+      // Never buffer a second slide while the first one is moving.
+      if (mode === 'step' && Math.sign(target - origin) === sign) {
+        stepped = true;
+        wheelDistance = 0;
+        return;
+      }
+      if (fresh || (stepped && size >= 48 && gap >= 40)) {
         stepped = false;
         wheelDistance = 0;
       }
-      const fading = gap < 65 && Math.abs(delta) < lastDelta && sign === wheelDirection;
-      wheelDirection = sign;
-      lastDelta = Math.abs(delta);
-      if (fading && !stepped && wheelDistance === 0) return;
-      wheelDistance += lastDelta;
-      const threshold = gap <= 110 && lastDelta < 6 ? 18 : 4;
-      if (stepped || wheelDistance < threshold) return;
-      stepped = true;
-      if (mode === 'step' && Math.sign(target - origin) === sign) {
-        pendingStep = sign;
-      } else {
-        stepTo(sign);
-      }
+      if (stepped) return;
+      wheelDistance += size;
+      if (wheelDistance < 24) return;
+      stepTo(sign);
       return;
     }
     if (mode !== 'wheel') {
